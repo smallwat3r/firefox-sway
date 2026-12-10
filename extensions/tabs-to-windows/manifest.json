@@ -5,7 +5,10 @@
   "description": "Opens every new tab as a new window for tiling WM integration.",
   "browser_specific_settings": {
     "gecko": {
-      "id": "{ad9d4d3f-e4f3-4736-9dee-a3be62270429}"
+      "id": "{ad9d4d3f-e4f3-4736-9dee-a3be62270429}",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
     }
   },
   "permissions": ["tabs"],
