@@ -6,3 +6,24 @@ browser.tabs.onCreated.addListener(async (tab) => {
 
   await browser.windows.create({ tabId: tab.id });
 });
+
+// Toolbar button, stands in for the hidden hamburger menu entry.
+browser.browserAction.onClicked.addListener(() =>
+  browser.windows.create({ incognito: true })
+);
+
+// Firefox refuses to create a private window unless the extension
+// may run in private windows. Toggling that in about:addons reloads
+// the extension, so checking once at startup is enough.
+async function guardPrivateWindowButton() {
+  if (await browser.extension.isAllowedIncognitoAccess()) return;
+
+  await browser.browserAction.disable();
+  await browser.browserAction.setTitle({
+    title:
+      "New private window: allow Tabs to Windows to " +
+      "run in private windows in about:addons",
+  });
+}
+
+guardPrivateWindowButton();

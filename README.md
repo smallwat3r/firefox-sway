@@ -31,7 +31,8 @@ This is my personal setup. It should be safe for anyone to use, but
 - Installs an extension (Tabs to Windows, source in
   `extensions/tabs-to-windows/`) that moves any tab created
   in a multi-tab window into its own window, so it is
-  managed by the WM
+  managed by the WM. It also adds a "New private window"
+  button to the toolbar, as the hamburger menu is hidden
 - Provides fzf-based launchers for bookmarks, history,
   and search
 
@@ -59,6 +60,12 @@ Once signed, `make install` will download and install the
 extension using the same API keys.
 
 Restart Firefox after installing.
+
+The private window button stays greyed out until the extension
+is allowed in private windows (one-off): open `about:addons`,
+select Tabs to Windows and set "Run in Private Windows" to
+Allow. This also lets the extension move tabs out of private
+windows. `Ctrl+Shift+P` opens a private window too.
 
 ## Uninstall
 
