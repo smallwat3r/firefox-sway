@@ -57,4 +57,7 @@ uninstall:
 	@echo "Removed."
 
 sign:
+	@[ -n "$$WEB_EXT_API_KEY" ] && [ -n "$$WEB_EXT_API_SECRET" ] || \
+	  { echo "Set WEB_EXT_API_KEY and WEB_EXT_API_SECRET" \
+	    "to sign the extension." >&2; exit 1; }
 	cd "$(EXT_DIR)" && web-ext sign --channel unlisted
