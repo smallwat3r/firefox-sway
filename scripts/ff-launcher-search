@@ -44,4 +44,4 @@ print(urllib.parse.quote_plus(sys.argv[1]))' "$query")"
   url="https://duckduckgo.com/?q=$encoded"
 fi
 
-setsid -f firefox "$url" >/dev/null 2>&1
+ff_open "$url"

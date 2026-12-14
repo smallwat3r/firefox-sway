@@ -1,4 +1,4 @@
-// Open new windows instead of tabs, let sway manage them
+// Open new windows instead of tabs, let the WM (sway, AeroSpace) manage them
 user_pref("browser.link.open_newwindow", 2);
 user_pref("browser.link.open_newwindow.restriction", 0);
 user_pref("browser.link.open_newwindow.override.external", 2);

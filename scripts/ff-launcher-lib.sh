@@ -11,11 +11,24 @@ require() {
   done
 }
 
+is_macos() { [[ $OSTYPE == darwin* ]]; }
+
+# Directory holding profiles.ini: the legacy Linux location, the XDG one
+# of newer Firefox, then macOS.
+ff_root_dir() {
+  local dir
+  for dir in "$HOME/.mozilla/firefox" \
+    "${XDG_CONFIG_HOME:-$HOME/.config}/mozilla/firefox" \
+    "$HOME/Library/Application Support/Firefox"; do
+    [[ -f "$dir/profiles.ini" ]] && { echo "$dir"; return; }
+  done
+  die "Firefox profiles.ini not found"
+}
+
 # Resolve the default Firefox profile directory.
 ff_profile_dir() {
-  local ff_dir="$HOME/.mozilla/firefox"
-  [[ -f "$ff_dir/profiles.ini" ]] \
-    || die "Firefox profiles.ini not found"
+  local ff_dir
+  ff_dir=$(ff_root_dir)
   local profile
   profile=$(awk -F= '
     /^\[Install/ { f=1 }
@@ -23,6 +36,16 @@ ff_profile_dir() {
   ' "$ff_dir/profiles.ini")
   [[ -n "$profile" ]] || die "No default profile found"
   echo "$ff_dir/$profile"
+}
+
+# Open a URL in Firefox, detached from the launcher window, which
+# closes as soon as the launcher exits.
+ff_open() {
+  if is_macos; then
+    open -a Firefox "$1"
+  else
+    setsid -f firefox "$1" >/dev/null 2>&1
+  fi
 }
 
 # FZF keybindings, colors, and base options.

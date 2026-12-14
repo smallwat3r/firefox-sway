@@ -5,8 +5,8 @@ Minimal Firefox configuration for tiling window managers.
 The default Firefox tab bar wastes vertical space when a tiling WM
 like sway already manages windows. This repo removes the tab bar
 entirely and forces every new tab to open as a separate window, so
-sway (or any tiling WM) can handle layout, stacking, and switching
-natively.
+sway (or any tiling WM, AeroSpace on macOS) can handle layout,
+stacking, and switching natively.
 
 This works well if you prefer keeping few windows open at a time
 and rely on launchers to quickly jump back to bookmarks or history
@@ -44,7 +44,9 @@ make install
 
 This symlinks `userChrome.css`, `userContent.css`, and `user.js`
 into your default Firefox profile and, optionally, downloads the
-extension from AMO.
+extension from AMO. The profile is looked up in `~/.mozilla/firefox`
+on Linux and in `~/Library/Application Support/Firefox` on macOS,
+start Firefox once first so that it exists.
 
 The extension is unlisted on AMO. To sign it under your own
 account (one-off), create an AMO account at
@@ -140,3 +142,21 @@ bindsym $mod+s exec $launcher -w 9999x1 ff-launcher-search
 assign [app_id="firefox"] workspace number 10
 for_window [app_id="firefox"] layout tabbed, urgent enable
 ```
+
+### macOS
+
+The launchers open URLs with `open -a Firefox` on macOS. With
+AeroSpace, run them in a kitty panel across the top of the
+screen, the macOS counterpart of the floating foot window:
+
+```toml
+# ~/.config/aerospace/aerospace.toml
+[mode.main.binding]
+alt-o = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=400px ff-launcher-history'
+alt-u = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=200px ff-launcher-bookmarks'
+alt-d = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=20px ff-launcher-search'
+```
+
+On macOS `userChrome.css` also hides the window buttons, which
+belong to the hidden tab bar and would otherwise draw over the URL
+bar.
