@@ -1,26 +1,18 @@
-ifeq ($(shell uname -s),Darwin)
-FIREFOX_DIR := $(HOME)/Library/Application Support/Firefox
-else
-FIREFOX_DIR := $(HOME)/.mozilla/firefox
-endif
 SRC_DIR     := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 EXT_DIR     := $(SRC_DIR)extensions/tabs-to-windows
 EXT_ID      := {ad9d4d3f-e4f3-4736-9dee-a3be62270429}
 AMO_SLUG    := 6164e14e709b4ee5a368
 BIN_DIR     := $(HOME)/.local/bin
 
-# Extract the default profile from the first [Install*] section. The
-# paths can hold spaces (macOS), keep them quoted in the recipes.
-PROFILE     := $(shell awk -F= ' \
-  /^\[Install/ { f=1 } \
-  f && /^Default=/ { print $$2; exit } \
-' "$(FIREFOX_DIR)/profiles.ini" 2>/dev/null)
-PROFILE_DIR := $(FIREFOX_DIR)/$(PROFILE)
+# The default profile, found as the launchers find it. The path can hold
+# spaces (macOS), keep it quoted in the recipes.
+PROFILE_DIR := $(shell bash -c '. "$$0" && ff_profile_dir' \
+  "$(SRC_DIR)scripts/ff-launcher-lib.sh" 2>/dev/null)
 
 .PHONY: install uninstall sign
 
 install:
-	@[ -n "$(PROFILE)" ] && [ -d "$(PROFILE_DIR)" ] || \
+	@[ -d "$(PROFILE_DIR)" ] || \
 	  { echo "No default profile found" >&2; exit 1; }
 	mkdir -p "$(PROFILE_DIR)/chrome"
 	ln -sfv "$(SRC_DIR)chrome/userChrome.css" \
@@ -51,7 +43,7 @@ install:
 	@echo "Done. Restart Firefox to apply changes."
 
 uninstall:
-	@[ -n "$(PROFILE)" ] && [ -d "$(PROFILE_DIR)" ] || \
+	@[ -d "$(PROFILE_DIR)" ] || \
 	  { echo "No default profile found" >&2; exit 1; }
 	rm -fv "$(PROFILE_DIR)/chrome/userChrome.css"
 	rm -fv "$(PROFILE_DIR)/chrome/userContent.css"
