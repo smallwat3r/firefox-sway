@@ -3,7 +3,8 @@
 # ff-launcher-search - Quick Firefox search
 #
 # Type a query and open it as a Firefox search.
-# If the input looks like a URL or domain, open it directly.
+# If the input looks like a URL, a domain or a local address, open it
+# directly.
 # Uses fzf as a simple input prompt (Escape to close).
 #
 # Dependencies: fzf, python3
@@ -17,21 +18,42 @@ query="$(ff_pick \
   --prompt='search: ' < /dev/null)"
 [[ -n "$query" ]] || exit 0
 
-is_url() {
-  local q="$1"
-  # Explicit scheme (http://, https://, ftp://)
-  [[ "$q" =~ ^https?:// || "$q" =~ ^ftp:// ]] && return 0
-  # Bare domain: no spaces, contains a dot, TLD is 2+ alpha chars
-  [[ "$q" != *" "* && "$q" == *.* \
-    && "$q" =~ \.[a-zA-Z]{2,}(/.*)?$ ]] && return 0
-  return 1
+# Endings that pass for a TLD but are mostly file names. Add a slash or
+# a scheme to open such a domain, "example.md/" for one.
+FILE_SUFFIXES=" cfg conf cpp css csv go html ini java js json jsx log"
+FILE_SUFFIXES+=" lua md pdf php py sql toml ts tsx txt xml yaml yml "
+
+# Print the URL that the input stands for, fail if it is a search.
+to_url() {
+  local input="$1" host port="" scheme="https"
+
+  if [[ "$input" =~ ^(https?|ftp):// ]]; then
+    echo "$input"
+    return
+  fi
+  [[ "$input" != *[[:space:]]* ]] || return 1
+
+  host="${input%%[/?#]*}"
+  if [[ "$host" =~ ^(.+):([0-9]{1,5})$ ]]; then
+    host="${BASH_REMATCH[1]}"
+    port="${BASH_REMATCH[2]}"
+    # Mostly development servers, without TLS.
+    [[ "$port" == *443 ]] || scheme="http"
+  fi
+
+  if [[ "$host" == localhost \
+    || "$host" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    [[ "$port" == *443 ]] || scheme="http"
+  elif [[ "$host" =~ ^[^@:]+\.([a-zA-Z]{2,})$ ]]; then
+    [[ "$input" != "$host" \
+      || "$FILE_SUFFIXES" != *" ${BASH_REMATCH[1]} "* ]] || return 1
+  else
+    return 1
+  fi
+  echo "$scheme://$input"
 }
 
-if is_url "$query"; then
-  url="$query"
-  [[ "$url" =~ ^https?:// || "$url" =~ ^ftp:// ]] \
-    || url="https://$url"
-else
+if ! url="$(to_url "$query")"; then
   encoded="$(python3 -c \
     'import sys, urllib.parse
 print(urllib.parse.quote_plus(sys.argv[1]))' "$query")"
