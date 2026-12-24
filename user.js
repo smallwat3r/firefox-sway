@@ -19,11 +19,14 @@ user_pref(
 
 // Disable unused tab features (tabs are converted to windows
 // by the tabs-to-windows extension).
-user_pref("browser.tabs.animate", false);
 user_pref("browser.tabs.warnOnClose", false);
 user_pref("browser.tabs.warnOnCloseOtherTabs", false);
 user_pref("browser.tabs.crashReporting.sendReport", false);
-user_pref("browser.sessionstore.resume_from_crash", false);
+
+// Bring the windows back after a crash. This is the default, set
+// here because an earlier version of this file turned it off and
+// Firefox remembers that in prefs.js.
+user_pref("browser.sessionstore.resume_from_crash", true);
 
 // Always show the download button
 user_pref("browser.download.autohideButton", false);
@@ -55,8 +58,9 @@ user_pref("browser.urlbar.speculativeConnect.enabled", false);
 // here, rendering and the back-forward cache are the levers.
 // Hardware WebRender keeps window buffers on the GPU instead of
 // CPU shared memory (33 MB per 4K buffer, two or three per
-// window). Set to true if the DisplayLink (evdi) output glitches.
-user_pref("gfx.webrender.software", false);
+// window). It is the default, set gfx.webrender.software to true
+// if the DisplayLink (evdi) output glitches.
+
 // Fully rendered pages kept alive for back navigation, default
 // scales with RAM (8 on this machine).
 user_pref("browser.sessionhistory.max_total_viewers", 2);
