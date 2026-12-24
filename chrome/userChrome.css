@@ -76,8 +76,6 @@
 
 #urlbar,
 #urlbar *,
-#urlbar-background,
-#urlbar-input-container,
 #urlbar[open] > .urlbarView,
 #urlbar[open] > .urlbarView > .urlbarView-body-outer {
   border-radius: 0 !important;
@@ -89,12 +87,12 @@
   padding: 0 !important;
 }
 
-#urlbar-input-container {
+.urlbar-input-container {
   padding: 0 !important;
   margin: 0 !important;
 }
 
-#urlbar-background {
+.urlbar-background {
   padding: 0 !important;
   margin: 0 !important;
 }
