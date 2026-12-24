@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Download the latest XPI for an AMO addon.
+"""Download the latest signed XPI for an AMO addon.
 
 Usage: fetch-amo-xpi.py <addon-slug> <output-path>
 
@@ -49,6 +49,17 @@ def fetch(url, token):
         die(f"Network error: {e.reason}")
 
 
+def latest_signed(versions):
+    """Return the newest approved version, or None.
+
+    AMO lists versions newest first, and serves the unsigned upload until
+    a version is approved, which Firefox then refuses to load.
+    """
+    return next(
+        (v for v in versions if v.get("file", {}).get("status") == "public"), None
+    )
+
+
 def main():
     if len(sys.argv) != 3:
         die("Usage: fetch-amo-xpi.py <slug> <output>")
@@ -69,9 +80,20 @@ def main():
     if not results:
         die("No versions found")
 
-    xpi_url = results[0].get("file", {}).get("url")
+    version = latest_signed(results)
+    if not version:
+        die("No signed version found, AMO may still be reviewing it")
+
+    if version is not results[0]:
+        print(
+            f"Version {results[0].get('version')} is not approved on AMO, "
+            f"installing {version.get('version')} instead.",
+            file=sys.stderr,
+        )
+
+    xpi_url = version["file"].get("url")
     if not xpi_url:
-        die("No file URL in latest version")
+        die("No file URL in latest signed version")
 
     # Replace the installed XPI in one step, and only once the download
     # is complete: a failure must leave the current one as it is.
@@ -80,7 +102,7 @@ def main():
     with open(partial, "wb") as f:
         f.write(xpi)
     os.replace(partial, output)
-    print("Extension installed.")
+    print(f"Extension {version.get('version')} installed.")
 
 
 if __name__ == "__main__":
