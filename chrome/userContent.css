@@ -127,6 +127,6 @@
     .markdown-area,
     .ProseMirror code,
     .cm-editor, .cm-editor * {
-        font-family: 'MonacoB' !important;
+        font-family: 'MonacoB', monospace !important;
     }
 }
