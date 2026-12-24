@@ -50,6 +50,27 @@ ff_profile_dir() {
   echo "$profile"
 }
 
+# Run a query on places.sqlite and set PLACES_ROWS to the file holding
+# the result. Firefox locks the database while it runs, and its latest
+# changes are in the write-ahead log, so query a copy of both. The log
+# goes first: whatever Firefox moves from it to the database in between
+# is then in both copies, not in neither.
+places_query() {
+  local places dir
+  places="$(ff_profile_dir)/places.sqlite"
+  [[ -f "$places" ]] || die "Firefox places database not found"
+  dir=$(mktemp -d)
+  # shellcheck disable=SC2064 # dir is local, expand it now
+  trap "rm -rf '$dir'" EXIT
+  if [[ -f "$places-wal" ]]; then
+    cp "$places-wal" "$dir/places.sqlite-wal"
+  fi
+  cp "$places" "$dir/places.sqlite"
+  sqlite3 "$dir/places.sqlite" "$1" > "$dir/rows"
+  rm -f "$dir"/places.sqlite*
+  PLACES_ROWS="$dir/rows"
+}
+
 # Open a URL in Firefox, detached from the launcher window, which
 # closes as soon as the launcher exits.
 ff_open() {

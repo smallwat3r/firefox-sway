@@ -10,21 +10,16 @@
 
 require fzf sqlite3
 
-db="$(ff_profile_dir)/places.sqlite"
-[[ -f "$db" ]] || die "History database not found"
+places_query "
+  SELECT datetime(last_visit_date/1000000, 'unixepoch', 'localtime')
+    || ' ' || url
+  FROM moz_places
+  WHERE last_visit_date IS NOT NULL
+  ORDER BY last_visit_date DESC
+  LIMIT 100000
+"
 
-list_history() {
-  sqlite3 "file:$db?immutable=1" "
-    SELECT datetime(last_visit_date/1000000, 'unixepoch', 'localtime')
-      || ' ' || url
-    FROM moz_places
-    WHERE last_visit_date IS NOT NULL
-    ORDER BY last_visit_date DESC
-    LIMIT 100000
-  "
-}
-
-target="$(list_history | fzf "${FZF_OPTS[@]}")" \
+target="$(fzf "${FZF_OPTS[@]}" < "$PLACES_ROWS")" \
   || exit 0
 url="${target#* }"
 url="${url#* }"

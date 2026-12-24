@@ -12,34 +12,28 @@
 
 require fzf sqlite3
 
-db="$(ff_profile_dir)/places.sqlite"
-[[ -f "$db" ]] || die "Bookmarks database not found"
-
-list_bookmarks() {
-  sqlite3 "file:$db?immutable=1" "
-    WITH RECURSIVE paths(id, path) AS (
-      SELECT id, title FROM moz_bookmarks
-      WHERE parent = 1 AND type = 2
-        AND guid != 'tags________'
-      UNION ALL
-      SELECT b.id, paths.path || '/' || b.title
-      FROM moz_bookmarks b
-      JOIN paths ON b.parent = paths.id
-      WHERE b.type = 2
-    )
-    SELECT p.url || char(9)
-      || COALESCE(pa.path || '/', '') || b.title
+places_query "
+  WITH RECURSIVE paths(id, path) AS (
+    SELECT id, title FROM moz_bookmarks
+    WHERE parent = 1 AND type = 2
+      AND guid != 'tags________'
+    UNION ALL
+    SELECT b.id, paths.path || '/' || b.title
     FROM moz_bookmarks b
-    JOIN moz_places p ON b.fk = p.id
-    LEFT JOIN paths pa ON b.parent = pa.id
-    WHERE b.type = 1
-      AND p.url NOT LIKE 'place:%'
-  "
-}
+    JOIN paths ON b.parent = paths.id
+    WHERE b.type = 2
+  )
+  SELECT p.url || char(9)
+    || COALESCE(pa.path || '/', '') || b.title
+  FROM moz_bookmarks b
+  JOIN moz_places p ON b.fk = p.id
+  LEFT JOIN paths pa ON b.parent = pa.id
+  WHERE b.type = 1
+    AND p.url NOT LIKE 'place:%'
+"
 
-target="$(list_bookmarks \
-  | fzf "${FZF_OPTS[@]}" \
-    --delimiter=$'\t' --with-nth=2..)" \
+target="$(fzf "${FZF_OPTS[@]}" \
+  --delimiter=$'\t' --with-nth=2.. < "$PLACES_ROWS")" \
   || exit 0
 url="$(printf '%s' "$target" | cut -f1)"
 ff_open "$url"
