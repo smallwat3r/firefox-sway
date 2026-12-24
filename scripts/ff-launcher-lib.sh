@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for ff-launcher scripts.
 # Source this file: . "$(dirname "$0")/ff-launcher-lib.sh"
 
@@ -25,17 +26,28 @@ ff_root_dir() {
   die "Firefox profiles.ini not found"
 }
 
-# Resolve the default Firefox profile directory.
+# Resolve the default Firefox profile directory: the default of the
+# installation, else the profile flagged as default, else the only one.
 ff_profile_dir() {
   local ff_dir
   ff_dir=$(ff_root_dir)
   local profile
-  profile=$(awk -F= '
-    /^\[Install/ { f=1 }
-    f && /^Default=/ { print $2; exit }
+  profile=$(awk '
+    /^\[/ { install = /^\[Install/; path = ""; flag = 0 }
+    install && sub(/^Default=/, "") { found = $0; exit }
+    !install && /^Default=1$/ { flag = 1 }
+    sub(/^Path=/, "") { path = only = $0; count++ }
+    flag && path != "" { flagged = path }
+    END {
+      if (found == "") found = flagged
+      if (found == "" && count == 1) found = only
+      print found
+    }
   ' "$ff_dir/profiles.ini")
   [[ -n "$profile" ]] || die "No default profile found"
-  echo "$ff_dir/$profile"
+  # Profiles kept outside of the Firefox directory have a full path.
+  [[ "$profile" == /* ]] || profile="$ff_dir/$profile"
+  echo "$profile"
 }
 
 # Open a URL in Firefox, detached from the launcher window, which
