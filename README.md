@@ -1,104 +1,115 @@
-# firefox-sway
+# firefox-wm
 
-Minimal Firefox configuration for tiling window managers.
+Minimal Firefox setup for tiling window managers, such as sway on
+Linux or AeroSpace on macOS.
 
-The default Firefox tab bar wastes vertical space when a tiling WM
-like sway already manages windows. This repo removes the tab bar
-entirely and forces every new tab to open as a separate window, so
-sway (or any tiling WM, AeroSpace on macOS) can handle layout,
-stacking, and switching natively.
+A tab bar duplicates what a tiling window manager already does. This
+setup removes it and opens every page in its own window, so that the
+window manager handles layout, stacking and switching. What is left
+of the UI is the URL bar and a few buttons.
 
-This works well if you prefer keeping few windows open at a time
-and rely on launchers to quickly jump back to bookmarks or history
-rather than hoarding tabs.
+![Firefox with only a slim URL bar](images/firefox.png)
 
-Everything non-essential has been removed from the UI to
-maximize screen space for content. No tab bar, no bookmark
-bar, just the URL bar.
+It works best with few windows open at a time, using the launchers to
+get back to a page from the history or bookmarks instead of keeping it
+open.
 
-![Stripped-down Firefox UI](images/firefox.png)
+## What you get
 
-This is my personal setup. It should be safe for anyone to use, but
-**back up your Firefox profile first** as it overwrites `user.js` and
-`userChrome.css` via symlinks.
+- **No tab bar or bookmarks bar**, and a slim URL bar
+  (`chrome/userChrome.css`)
+- **Windows instead of tabs**, through Firefox preferences (`user.js`)
+  and a small extension, Tabs to Windows, which moves any remaining
+  new tab to its own window
+- **A private window button** in the toolbar, as the menu is hidden
+- **Launchers** for history, bookmarks and search, based on fzf
+- **One monospace font** on every site, MonacoB, or the default one of
+  Firefox when it is not installed (`chrome/userContent.css`)
 
-## What it does
+## Requirements
 
-- Hides the tab bar and bookmark bar with `userChrome.css`
-- Overrides common monospace fonts with a custom font
-  (`MonacoB`) via `userContent.css`
-- Opens new tabs as windows via Firefox preferences (`user.js`)
-- Installs an extension (Tabs to Windows, source in
-  `extensions/tabs-to-windows/`) that moves any tab created
-  in a multi-tab window into its own window, so it is
-  managed by the WM. It also adds a "New private window"
-  button to the toolbar, as the hamburger menu is hidden
-- Provides fzf-based launchers for bookmarks, history,
-  and search
+- Firefox, started at least once so that a profile exists
+- `make` and `bash`
+- `fzf` for the launchers, with `sqlite3` for history and bookmarks
+  and `python3` for search
+- An [AMO](https://addons.mozilla.org/developers/) account and
+  [`web-ext`](https://github.com/mozilla/web-ext) to sign the extension
 
 ## Install
+
+This is a personal setup. **Back up your Firefox profile first**, any
+`user.js`, `userChrome.css` and `userContent.css` in it are replaced.
 
 ```
 make install
 ```
 
-This symlinks `userChrome.css`, `userContent.css`, and `user.js`
-into your default Firefox profile and, optionally, downloads the
-extension from AMO. The profile is looked up in `~/.mozilla/firefox`
-on Linux and in `~/Library/Application Support/Firefox` on macOS,
-start Firefox once first so that it exists.
+Then restart Firefox. This links the configuration into your default
+profile and the launchers into `~/.local/bin`, which has to be in your
+`PATH`. As these are links, keep the repository where it is. Changes to
+it apply the next time Firefox starts.
 
-The extension is unlisted on AMO. To sign it under your own
-account (one-off), create an AMO account at
-https://addons.mozilla.org/developers/, generate API keys, then:
+### Extension
 
-```
-export WEB_EXT_API_KEY=...
-export WEB_EXT_API_SECRET=...
-make sign
-```
+Firefox only installs signed extensions, and this one is not listed
+publicly, so you need to sign it with your own AMO account.
 
-Once signed, `make install` will download and install the
-extension using the same API keys.
+1. An extension ID belongs to a single AMO account. Unless you own this
+   one, set a new ID in `extensions/tabs-to-windows/manifest.json` and as
+   `EXT_ID` in the `Makefile`.
+2. Generate API keys on AMO and sign the extension:
 
-Restart Firefox after installing.
+   ```
+   export WEB_EXT_API_KEY=...
+   export WEB_EXT_API_SECRET=...
+   make sign
+   ```
 
-The private window button stays greyed out until the extension
-is allowed in private windows (one-off): open `about:addons`,
-select Tabs to Windows and set "Run in Private Windows" to
-Allow. This also lets the extension move tabs out of private
-windows. `Ctrl+Shift+P` opens a private window too.
+3. Set `AMO_SLUG` in the `Makefile` to the slug AMO gave your extension.
+4. Run `make install` with the same keys set, it downloads the signed
+   extension into your profile. Restart Firefox.
 
-## Uninstall
+After a change to the extension, raise its version and repeat steps 2
+and 4.
 
-```
-make uninstall
-```
-
-Removes the symlinks and the extension XPI from your profile.
-Restart Firefox after uninstalling.
+The private window button is greyed out until you allow the extension
+in private windows: open `about:addons`, select Tabs to Windows and set
+"Run in Private Windows" to Allow. The extension then handles tabs in
+private windows too.
 
 ## Launchers
 
-`make install` symlinks `ff-launcher-bookmarks`,
-`ff-launcher-history`, and `ff-launcher-search` into `~/.local/bin`.
-All three require `fzf`. Bookmarks and history also
-require `sqlite3`.
+| Command | What it does |
+| --- | --- |
+| `ff-launcher-history` | Find a visited page by URL or title |
+| `ff-launcher-bookmarks` | Find a bookmark by folder or title |
+| `ff-launcher-search` | Search DuckDuckGo, or open an address |
 
-`ff-launcher-history` - browse and open URLs from Firefox history:
+They run in any terminal: Enter opens the selection in a new window,
+Escape closes the launcher. To get them as popups, see
+[sway](#sway) or [macOS](#macos).
 
-![history](images/history.png)
+**History**
 
-`ff-launcher-bookmarks` - browse and open Firefox bookmarks:
+![History launcher, filtered on "sway"](images/history.png)
 
-![bookmarks](images/bookmark.png)
+**Bookmarks**
 
-`ff-launcher-search` - quick search from a prompt:
+![Bookmarks launcher, filtered on "docs"](images/bookmark.png)
 
-![search](images/search.png)
+**Search**
 
-To use them as popup launchers in sway with foot, create a
-foot config for the launcher UI (font, colors, etc.):
+![Search launcher prompt](images/search.png)
+
+The search launcher opens domains, `localhost` and IP addresses
+directly, with or without a port. Names that look like files, such as
+`node.js` or `readme.md`, are searched. Add a slash, as in
+`example.md/`, to open one as a site.
+
+### sway
+
+Create a [foot](https://codeberg.org/dnkl/foot) configuration for the
+popup:
 
 ```ini
 # ~/.config/foot/launcher.ini
@@ -109,12 +120,11 @@ font = MonacoB:size=10, Twemoji:size=10
 style = beam
 
 [colors]
-foreground = bbbbbb
-background = 222222
+foreground = 000000
+background = c0c0c0
 ```
 
-Then add the following to your sway config to start the foot
-server, float launcher windows, and bind the keys:
+Then start a foot server for it, float its windows and bind the keys:
 
 ```
 # ~/.config/sway/config
@@ -145,9 +155,9 @@ for_window [app_id="firefox"] layout tabbed, urgent enable
 
 ### macOS
 
-The launchers open URLs with `open -a Firefox` on macOS. With
-AeroSpace, run them in a kitty panel across the top of the
-screen, the macOS counterpart of the floating foot window:
+With AeroSpace, run the launchers in a
+[kitty](https://sw.kovidgoyal.net/kitty/) panel across the top of the
+screen:
 
 ```toml
 # ~/.config/aerospace/aerospace.toml
@@ -157,6 +167,32 @@ alt-u = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=
 alt-d = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=20px ff-launcher-search'
 ```
 
-On macOS `userChrome.css` also hides the window buttons, which
-belong to the hidden tab bar and would otherwise draw over the URL
-bar.
+The close, minimise and zoom buttons are hidden as well. They belong to
+the tab bar and would otherwise cover the URL bar.
+
+## Good to know
+
+- **Faster Ctrl+T:** the extension has to wait for the tab before it can
+  move it. To open a window straight away, go to `about:keyboard` and
+  give Ctrl+T to New Window. It then shows your homepage instead of the
+  new tab page.
+- **Memory:** a window takes more memory than a tab, about 20 MB in a
+  test with Firefox 162 on Linux, and Firefox does not unload the page
+  it shows when memory runs low.
+- **Homepage:** it is set to DuckDuckGo in `user.js`.
+- **Other extensions:** `user.js` lets Firefox enable any signed
+  extension placed in the profile without asking
+  (`extensions.autoDisableScopes`), which Tabs to Windows relies on.
+
+## Uninstall
+
+```
+make uninstall
+```
+
+This removes the links and the extension, restart Firefox afterwards.
+
+Firefox keeps its own copy of the settings from `user.js`, so they stay
+in effect. To undo them, reset them in `about:config`, or close Firefox
+and delete their lines from `prefs.js` in your profile. Reset at least
+`extensions.autoDisableScopes`.
