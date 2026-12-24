@@ -12,15 +12,9 @@
 
 require fzf python3
 
-set +e
-query="$(fzf "${FZF_OPTS[@]}" \
+query="$(ff_pick \
   --no-info --print-query \
   --prompt='search: ' < /dev/null)"
-rc=$?
-set -e
-# fzf exit 130 = Escape/Ctrl-C
-[[ $rc -eq 130 ]] && exit 0
-
 [[ -n "$query" ]] || exit 0
 
 is_url() {

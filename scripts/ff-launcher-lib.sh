@@ -4,7 +4,17 @@
 
 set -euo pipefail
 
-die() { echo "$1" >&2; exit 1; }
+# Print an error and exit. The popup closes along with the launcher, so
+# wait for a key there, or the message would never be seen.
+die() {
+  if [[ -t 0 && -t 2 ]]; then
+    read -rsn1 -p "$1 (press any key to close)" || true
+    echo >&2
+  else
+    echo "$1" >&2
+  fi
+  exit 1
+}
 
 require() {
   for cmd in "$@"; do
@@ -30,7 +40,7 @@ ff_root_dir() {
 # installation, else the profile flagged as default, else the only one.
 ff_profile_dir() {
   local ff_dir
-  ff_dir=$(ff_root_dir)
+  ff_dir=$(ff_root_dir) || exit 1
   local profile
   profile=$(awk '
     /^\[/ { install = /^\[Install/; path = ""; flag = 0 }
@@ -66,7 +76,8 @@ places_query() {
     cp "$places-wal" "$dir/places.sqlite-wal"
   fi
   cp "$places" "$dir/places.sqlite"
-  sqlite3 "$dir/places.sqlite" "$1" > "$dir/rows"
+  sqlite3 "$dir/places.sqlite" "$1" > "$dir/rows" \
+    || die "Could not read the Firefox places database"
   rm -f "$dir"/places.sqlite*
   PLACES_ROWS="$dir/rows"
 }
@@ -102,3 +113,15 @@ FZF_OPTS=(
   --color="$FZF_COLORS"
   --bind="$FZF_BIND"
 )
+
+# Run fzf with the base options, plus the ones given. Print nothing when
+# it is closed without a choice, only a real failure is an error.
+ff_pick() {
+  local rc=0
+  fzf "${FZF_OPTS[@]}" "$@" || rc=$?
+  # 1 is no match, 130 is Escape or Ctrl-C
+  case $rc in
+    0 | 1 | 130) ;;
+    *) die "fzf failed" ;;
+  esac
+}

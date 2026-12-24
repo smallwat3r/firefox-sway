@@ -32,8 +32,8 @@ places_query "
     AND p.url NOT LIKE 'place:%'
 "
 
-target="$(fzf "${FZF_OPTS[@]}" \
-  --delimiter=$'\t' --with-nth=2.. < "$PLACES_ROWS")" \
-  || exit 0
+target="$(ff_pick \
+  --delimiter=$'\t' --with-nth=2.. < "$PLACES_ROWS")"
+[[ -n "$target" ]] || exit 0
 url="$(printf '%s' "$target" | cut -f1)"
 ff_open "$url"

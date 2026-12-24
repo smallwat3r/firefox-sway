@@ -19,8 +19,8 @@ places_query "
   LIMIT 100000
 "
 
-target="$(fzf "${FZF_OPTS[@]}" < "$PLACES_ROWS")" \
-  || exit 0
+target="$(ff_pick < "$PLACES_ROWS")"
+[[ -n "$target" ]] || exit 0
 url="${target#* }"
 url="${url#* }"
 ff_open "$url"
