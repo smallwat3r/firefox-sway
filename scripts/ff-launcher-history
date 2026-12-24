@@ -2,7 +2,8 @@
 #
 # ff-launcher-history - Browse Firefox history
 #
-# Interactively select a URL from Firefox history and open it.
+# Interactively select a page from Firefox history, by URL or title,
+# and open it.
 #
 # Dependencies: fzf, sqlite3
 #
@@ -11,16 +12,18 @@
 require fzf sqlite3
 
 places_query "
-  SELECT datetime(last_visit_date/1000000, 'unixepoch', 'localtime')
+  SELECT url || char(9)
+    || datetime(last_visit_date/1000000, 'unixepoch', 'localtime')
     || ' ' || url
+    || COALESCE(' - ' || NULLIF(
+      replace(replace(title, char(9), ' '), char(10), ' '), ''), '')
   FROM moz_places
   WHERE last_visit_date IS NOT NULL
   ORDER BY last_visit_date DESC
   LIMIT 100000
 "
 
-target="$(ff_pick < "$PLACES_ROWS")"
+target="$(ff_pick \
+  --delimiter=$'\t' --with-nth=2.. < "$PLACES_ROWS")"
 [[ -n "$target" ]] || exit 0
-url="${target#* }"
-url="${url#* }"
-ff_open "$url"
+ff_open "${target%%$'\t'*}"
