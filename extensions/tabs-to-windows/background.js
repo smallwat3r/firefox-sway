@@ -14,7 +14,7 @@ browser.browserAction.onClicked.addListener(() =>
 
 // Firefox refuses to create a private window unless the extension
 // may run in private windows. Toggling that in about:addons reloads
-// the extension, so checking once at startup is enough.
+// the extension, so checking each time this page loads is enough.
 async function guardPrivateWindowButton() {
   if (await browser.extension.isAllowedIncognitoAccess()) return;
 
