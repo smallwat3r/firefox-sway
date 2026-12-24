@@ -73,8 +73,13 @@ def main():
     if not xpi_url:
         die("No file URL in latest version")
 
-    with open(output, "wb") as f:
-        f.write(fetch(xpi_url, token))
+    # Replace the installed XPI in one step, and only once the download
+    # is complete: a failure must leave the current one as it is.
+    xpi = fetch(xpi_url, token)
+    partial = f"{output}.part"
+    with open(partial, "wb") as f:
+        f.write(xpi)
+    os.replace(partial, output)
     print("Extension installed.")
 
 
