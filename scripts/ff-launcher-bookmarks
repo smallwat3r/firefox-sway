@@ -4,7 +4,8 @@
 #
 # Interactively select a bookmark and open it. Bookmarks are
 # displayed with their folder path for context, URLs are
-# hidden from search.
+# hidden from search, but stand in for a missing title. Tags hold
+# copies of the bookmarks and are left out.
 #
 # Dependencies: fzf, sqlite3
 #
@@ -14,20 +15,20 @@ require fzf sqlite3
 
 places_query "
   WITH RECURSIVE paths(id, path) AS (
-    SELECT id, title FROM moz_bookmarks
+    SELECT id, COALESCE(title, '') FROM moz_bookmarks
     WHERE parent = 1 AND type = 2
       AND guid != 'tags________'
     UNION ALL
-    SELECT b.id, paths.path || '/' || b.title
+    SELECT b.id, paths.path || '/' || COALESCE(b.title, '')
     FROM moz_bookmarks b
     JOIN paths ON b.parent = paths.id
     WHERE b.type = 2
   )
   SELECT p.url || char(9)
-    || COALESCE(pa.path || '/', '') || b.title
+    || pa.path || '/' || COALESCE(NULLIF(b.title, ''), p.url)
   FROM moz_bookmarks b
   JOIN moz_places p ON b.fk = p.id
-  LEFT JOIN paths pa ON b.parent = pa.id
+  JOIN paths pa ON b.parent = pa.id
   WHERE b.type = 1
     AND p.url NOT LIKE 'place:%'
 "
@@ -35,5 +36,4 @@ places_query "
 target="$(ff_pick \
   --delimiter=$'\t' --with-nth=2.. < "$PLACES_ROWS")"
 [[ -n "$target" ]] || exit 0
-url="$(printf '%s' "$target" | cut -f1)"
-ff_open "$url"
+ff_open "${target%%$'\t'*}"
