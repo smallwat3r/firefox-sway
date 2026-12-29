@@ -24,7 +24,8 @@ open.
 - **A private window button** in the toolbar, as the menu is hidden
 - **Launchers** for history, bookmarks and search, based on fzf
 - **One monospace font** on every site, MonacoB, or the default one of
-  Firefox when it is not installed (`chrome/userContent.css`)
+  Firefox when it is not installed (`chrome/userContent.css`), except
+  on the [sites you exclude](#fonts)
 
 ## Requirements
 
@@ -47,7 +48,18 @@ make install
 Then restart Firefox. This links the configuration into your default
 profile and the launchers into `~/.local/bin`, which has to be in your
 `PATH`. As these are links, keep the repository where it is. Changes to
-it apply the next time Firefox starts.
+it apply the next time Firefox starts, except for `userContent.css`,
+which is a copy: run `make install` again after changing it.
+
+### Fonts
+
+The sites in `FONT_EXCLUDE`, at the top of the `Makefile`, keep their
+own fonts, and so do their subdomains. Add yours to the list, or set it
+in your environment to replace the list:
+
+```
+FONT_EXCLUDE="example.com example.org" make install
+```
 
 ### Extension
 

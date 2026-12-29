@@ -4,6 +4,17 @@ EXT_ID      := {ad9d4d3f-e4f3-4736-9dee-a3be62270429}
 AMO_SLUG    := 6164e14e709b4ee5a368
 BIN_DIR     := $(HOME)/.local/bin
 
+# Sites that keep their own fonts, subdomains included, separated by
+# spaces. An environment variable of the same name replaces the list.
+FONT_EXCLUDE ?= smallwat3r.com
+
+# The list as a regexp in a CSS string: a.com b.org is a\\.com|b\\.org,
+# with each backslash doubled again for sed.
+empty :=
+space := $(empty) $(empty)
+FONT_EXCLUDE_RE := $(subst $(space),|,$(subst .,\\\\.,$(strip \
+  $(FONT_EXCLUDE))))
+
 # The default profile, found as the launchers find it. The path can hold
 # spaces (macOS), keep it quoted in the recipes.
 PROFILE_DIR := $(shell bash -c '. "$$0" && ff_profile_dir' \
@@ -14,11 +25,18 @@ PROFILE_DIR := $(shell bash -c '. "$$0" && ff_profile_dir' \
 install:
 	@[ -d "$(PROFILE_DIR)" ] || \
 	  { echo "No default profile found" >&2; exit 1; }
+	@! printf '%s' '$(FONT_EXCLUDE)' | grep -q '[^a-z0-9. -]' || \
+	  { echo "FONT_EXCLUDE takes lowercase domains separated by" \
+	    "spaces, such as example.com" >&2; exit 1; }
 	mkdir -p "$(PROFILE_DIR)/chrome"
 	ln -sfv "$(SRC_DIR)chrome/userChrome.css" \
 	  "$(PROFILE_DIR)/chrome/userChrome.css"
-	ln -sfv "$(SRC_DIR)chrome/userContent.css" \
-	  "$(PROFILE_DIR)/chrome/userContent.css"
+	@# Not a link, and remove the one of an earlier install, or this
+	@# would write through it.
+	rm -f "$(PROFILE_DIR)/chrome/userContent.css"
+	sed 's/@FONT_EXCLUDE@/$(FONT_EXCLUDE_RE)/' \
+	  "$(SRC_DIR)chrome/userContent.css" \
+	  > "$(PROFILE_DIR)/chrome/userContent.css"
 	ln -sfv "$(SRC_DIR)user.js" "$(PROFILE_DIR)/user.js"
 	@mkdir -p "$(PROFILE_DIR)/extensions"
 	@if [ -n "$$WEB_EXT_API_KEY" ] && \

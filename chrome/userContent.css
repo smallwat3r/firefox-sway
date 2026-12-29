@@ -1,4 +1,6 @@
-@-moz-document url-prefix("http"), url-prefix("https") {
+/* Every site but those of FONT_EXCLUDE in the Makefile, and their
+   subdomains. make install fills them in. */
+@-moz-document regexp("https?://(?!(?:[^\\/]+\\.)?(?:@FONT_EXCLUDE@)[:\\/]).*") {
     @font-face {
         font-family: 'SFMono-Regular';
         src: local('MonacoB');
