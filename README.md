@@ -1,12 +1,10 @@
-# firefox-wm
+# firefox-sway
 
-Minimal Firefox setup for tiling window managers, such as sway on
-Linux or AeroSpace on macOS.
+Minimal Firefox setup for sway.
 
-A tab bar duplicates what a tiling window manager already does. This
-setup removes it and opens every page in its own window, so that the
-window manager handles layout, stacking and switching. What is left
-of the UI is the URL bar and a few buttons.
+A tab bar duplicates what a tiling window manager already does. Here
+every page is a window, and the window manager handles layout, stacking
+and switching.
 
 ![Firefox with only a slim URL bar](images/firefox.png)
 
@@ -16,16 +14,13 @@ open.
 
 ## What you get
 
-- **No tab bar or bookmarks bar**, and a slim URL bar
-  (`chrome/userChrome.css`)
-- **Windows instead of tabs**, through Firefox preferences (`user.js`)
-  and a small extension, Tabs to Windows, which moves any remaining
-  new tab to its own window
-- **A private window button** in the toolbar, as the menu is hidden
-- **Launchers** for history, bookmarks and search, based on fzf
-- **One monospace font** on every site, MonacoB, or the default one of
-  Firefox when it is not installed (`chrome/userContent.css`), except
-  on the [sites you exclude](#fonts)
+- **A very light UI**: no tab bar or bookmarks bar, only a slim URL bar
+  and a few buttons
+- **Windows instead of tabs**, so that Firefox works naturally with
+  sway, through a small extension, Tabs to Windows
+
+It also comes with [launchers](#launchers) for history, bookmarks and
+search, and shows sites in [one monospace font](#fonts).
 
 ## Requirements
 
@@ -52,6 +47,9 @@ it apply the next time Firefox starts, except for `userContent.css`,
 which is a copy: run `make install` again after changing it.
 
 ### Fonts
+
+Sites are shown in MonacoB, or in the default monospace font of Firefox
+when it is not installed.
 
 The sites in `FONT_EXCLUDE`, at the top of the `Makefile`, keep their
 own fonts, and so do their subdomains. Add yours to the list, or set it
@@ -84,8 +82,9 @@ publicly, so you need to sign it with your own AMO account.
 After a change to the extension, raise its version and repeat steps 2
 and 4.
 
-The private window button is greyed out until you allow the extension
-in private windows: open `about:addons`, select Tabs to Windows and set
+The extension also adds a private window button to the toolbar, as the
+menu is hidden. It is greyed out until you allow the extension in
+private windows: open `about:addons`, select Tabs to Windows and set
 "Run in Private Windows" to Allow. The extension then handles tabs in
 private windows too.
 
@@ -98,8 +97,7 @@ private windows too.
 | `ff-launcher-search` | Search DuckDuckGo, or open an address |
 
 They run in any terminal: Enter opens the selection in a new window,
-Escape closes the launcher. To get them as popups, see
-[sway](#sway) or [macOS](#macos).
+Escape closes the launcher. To get them as popups, see [sway](#sway).
 
 **History**
 
@@ -165,32 +163,12 @@ assign [app_id="firefox"] workspace number 10
 for_window [app_id="firefox"] layout tabbed, urgent enable
 ```
 
-### macOS
-
-With AeroSpace, run the launchers in a
-[kitty](https://sw.kovidgoyal.net/kitty/) panel across the top of the
-screen:
-
-```toml
-# ~/.config/aerospace/aerospace.toml
-[mode.main.binding]
-alt-o = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=400px ff-launcher-history'
-alt-u = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=200px ff-launcher-bookmarks'
-alt-d = 'exec-and-forget kitten panel --edge=top --layer=overlay --focus-policy=exclusive --lines=20px ff-launcher-search'
-```
-
-The close, minimise and zoom buttons are hidden as well. They belong to
-the tab bar and would otherwise cover the URL bar.
-
 ## Good to know
 
-- **Faster Ctrl+T:** the extension has to wait for the tab before it can
-  move it. To open a window straight away, go to `about:keyboard` and
-  give Ctrl+T to New Window. It then shows your homepage instead of the
-  new tab page.
-- **Memory:** a window takes more memory than a tab, about 20 MB in a
-  test with Firefox 162 on Linux, and Firefox does not unload the page
-  it shows when memory runs low.
+- **Faster Ctrl+T:** give it to New Window in `about:keyboard`, to skip
+  the extension. It then opens your homepage.
+- **Memory:** a window takes about 20 MB more than a tab, and Firefox
+  does not unload its page when memory runs low.
 - **Homepage:** it is set to DuckDuckGo in `user.js`.
 - **Other extensions:** `user.js` lets Firefox enable any signed
   extension placed in the profile without asking
